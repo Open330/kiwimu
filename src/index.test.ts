@@ -126,6 +126,51 @@ describe("CLI validation and errors", () => {
     reopened.close();
   });
 
+  test("rejects a mixed expand selection before requesting any page edits", async () => {
+    const directory = temporaryDirectory();
+    const store = createProject(directory, config => {
+      config.llm.provider = "openai";
+      config.llm.model = "test-model";
+      config.llm.api_key = "synthetic-key";
+    });
+    store.addPage("existing", "Existing", "original content");
+    store.close();
+
+    let modelRequests = 0;
+    const server = Bun.serve({
+      hostname: "127.0.0.1",
+      port: 0,
+      fetch() {
+        modelRequests++;
+        return Response.json({
+          id: "chatcmpl-test",
+          object: "chat.completion",
+          choices: [{ index: 0, message: { role: "assistant", content: "unexpected expansion" }, finish_reason: "stop" }],
+        });
+      },
+    });
+    try {
+      const result = await runCli(
+        ["expand", "--provider", "openai", "--model", "test-model", "--pages", "existing", "missing", "also-missing"],
+        directory,
+        { OPENAI_BASE_URL: `${server.url}v1` },
+      );
+      const reopened = new Store(join(directory, DB_FILE));
+      const page = reopened.getPage("existing");
+      reopened.close();
+
+      expect({
+        exitCode: result.exitCode,
+        modelRequests,
+        content: page?.content,
+        revision: page?.manual_revision,
+      }).toEqual({ exitCode: 1, modelRequests: 0, content: "original content", revision: 0 });
+      expect(result.stderr).toContain("요청한 문서를 찾을 수 없습니다: missing, also-missing");
+    } finally {
+      server.stop(true);
+    }
+  });
+
   test("reports partial expand failures and exits nonzero instead of claiming success", async () => {
     const directory = temporaryDirectory();
     const binDirectory = join(directory, "bin");

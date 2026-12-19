@@ -342,7 +342,7 @@ GitHub Pages/Vercel의 정적 산출물은 문서 탐색·검색·그래프·클
 | `kiwimu build` | 정적 위키 사이트 빌드 |
 | `kiwimu serve [-p port]` | 웹 서버 실행 (문서 추가/관리 가능) |
 | `kiwimu quiz [-n count]` | 터미널에서 학습 퀴즈 풀기 |
-| `kiwimu expand [--provider]` | LLM으로 문서 내용 확장 (선택) |
+| `kiwimu expand [--provider] [--pages <slugs...>]` | LLM으로 문서 내용 확장. `--pages`로 지정한 슬러그 중 하나라도 없으면 문서를 수정하지 않고 종료 |
 | `kiwimu deploy [--target] [--base-path]` | GitHub Pages / Vercel에 배포 (`--base-path`는 Pages 경로 override) |
 | `kiwimu status` | 현재 위키 상태 표시 |
 
