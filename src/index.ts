@@ -438,6 +438,11 @@ program
         let pages = allPages;
         if (opts.pages?.length) {
           const selectedSlugs = new Set(opts.pages.map((slug) => slug.trim()).filter(Boolean));
+          const availableSlugs = new Set(allPages.map((page) => page.slug));
+          const missingSlugs = [...selectedSlugs].filter((slug) => !availableSlugs.has(slug));
+          if (missingSlugs.length > 0) {
+            throw new Error(`요청한 문서를 찾을 수 없습니다: ${missingSlugs.join(", ")}`);
+          }
           pages = allPages.filter((page) => selectedSlugs.has(page.slug));
         }
         if (pages.length === 0) {
